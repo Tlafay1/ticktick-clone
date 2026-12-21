@@ -25,7 +25,7 @@ def test_me_patch_updates_display_name_but_not_email(api):
 def test_me_requires_auth():
     from rest_framework.test import APIClient
 
-    assert APIClient().get("/api/me/").status_code in (401, 403)
+    assert APIClient().get("/api/me/").status_code == 401
 
 
 # --- Web Push endpoints -----------------------------------------------------
@@ -101,3 +101,25 @@ def test_notify_user_purges_expired_subscription(settings, user, monkeypatch):
     assert push.notify_user(user, "T", "B") == 0
     # L'abonnement 410 est purgé.
     assert PushSubscription.objects.filter(user=user).count() == 0
+
+
+@pytest.mark.django_db
+def test_jeton_expire_repond_401_et_se_renouvelle(user):
+    """Un jeton expiré doit répondre 401 (pas 403) : c'est le signal du renouvellement."""
+    from datetime import timedelta
+
+    from rest_framework.test import APIClient
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    refresh = RefreshToken.for_user(user)
+    access = refresh.access_token
+    access.set_exp(lifetime=-timedelta(days=2))
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    assert client.get("/api/me/").status_code == 401
+
+    client.credentials()
+    res = client.post("/api/auth/token/refresh/", {"refresh": str(refresh)}, format="json")
+    assert res.status_code == 200
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.json()['access']}")
+    assert client.get("/api/me/").status_code == 200

@@ -100,6 +100,14 @@ describe('client HTTP', () => {
     expect(tokens.refresh).toBeNull()
   })
 
+  it('sans refresh token, un 401 vide la session au lieu de laisser une app vide', async () => {
+    localStorage.setItem('tt.access', 'vieux')
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401, {})))
+
+    await expect(http.get('/api/tasks/')).rejects.toBeInstanceOf(ApiError)
+    expect(tokens.access).toBeNull()
+  })
+
   it('met en file les mutations quand le réseau est indisponible', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network')))
     await expect(http.post('/api/tasks/', { title: 'x' })).rejects.toBeInstanceOf(OfflineError)

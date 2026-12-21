@@ -10,6 +10,12 @@ changement de comportement à vérifier côté client.
 
 ---
 
+## 0.3.1 — Sessions
+
+- **BC** : une requête sans jeton, ou avec un jeton expiré ou inconnu, reçoit **401** (et
+  l'en-tête `WWW-Authenticate: Api-Key`) au lieu de 403. C'est ce qui manquait aux clients
+  pour renouveler leur session. 403 garde son sens : connecté, mais pas autorisé.
+
 ## 0.3.0 — Méthode d'organisation (créneaux, revue, propositions)
 
 Cf. [requirements/modules-36-41.md](requirements/modules-36-41.md). **Un BC** :

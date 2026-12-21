@@ -30,6 +30,11 @@ class ApiKeyAuthentication(authentication.BaseAuthentication):
         ApiKey.objects.filter(pk=api_key.pk).update(last_used_at=timezone.now())
         return (api_key.user, api_key)
 
+    def authenticate_header(self, request):
+        """Sans cet en-tête (lu sur la 1re classe d'authentification), DRF répond 403 au
+        lieu de 401 à un jeton expiré : les clients ne renouvellent alors jamais leur session."""
+        return self.keyword
+
 
 class ApiKeyScheme(OpenApiAuthenticationExtension):
     """Documente `Authorization: Api-Key <token>` dans l'OpenAPI."""
