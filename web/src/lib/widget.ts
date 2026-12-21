@@ -13,6 +13,8 @@ export interface WidgetSnapshot {
   today_limit: number
   /** Jusqu'à 3 titres d'« Aujourd'hui » (en retard d'abord, puis par priorité). */
   tasks: string[]
+  /** Accueil à une seule chose : le widget ne montre qu'elle, sans compteur ni liste. */
+  single: boolean
   slots: Array<{
     id: number
     start_ms: number
@@ -32,6 +34,7 @@ export function buildWidgetSnapshot(
   tasks: Task[],
   now: Date,
   theme: WidgetSnapshot['theme'] = 'auto',
+  single = false,
 ): WidgetSnapshot {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   const todays = tasks
@@ -49,7 +52,7 @@ export function buildWidgetSnapshot(
       id: o.id,
       start_ms: new Date(o.start_at).getTime(),
       end_ms: new Date(o.end_at).getTime(),
-      title: o.next_action?.title ?? '',
+      title: (single && o.next_action?.next_step) || (o.next_action?.title ?? ''),
       kind: o.kind,
       status: o.status,
     }))
@@ -60,6 +63,7 @@ export function buildWidgetSnapshot(
     today_count: today?.today_count ?? todays.length,
     today_limit: today?.today_limit ?? 3,
     tasks: todays.slice(0, 3).map(t => t.title),
+    single,
     slots,
   }
 }

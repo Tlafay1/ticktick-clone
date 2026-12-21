@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { authApi } from '@/api'
+import { readHome } from '@/lib/home'
 import Icon from './Icon.vue'
 
 // Rail d'icônes vertical (double sidebar, comme TickTick desktop).
@@ -23,6 +24,13 @@ const TOP_ITEMS = [
   { key: 'countdown',  icon: 'hourglass',    title: 'Compte à rebours', to: '/countdown' },
   { key: 'stats',      icon: 'bar-chart',    title: 'Statistiques',     to: '/stats' },
 ]
+
+// Avec un accueil à une seule chose, le classeur s'allège aussi. Les autres vues restent
+// à leur adresse, et reviennent dans le rail avec l'accueil classique.
+const LIGHT = new Set(['tasks', 'calendar', 'focus', 'review', 'habits'])
+const items = readHome() === 'classic'
+  ? TOP_ITEMS
+  : [{ key: 'scene', icon: 'sun', title: 'Accueil', to: '/scene' }, ...TOP_ITEMS.filter(i => LIGHT.has(i.key))]
 
 const activeKey = computed(() => {
   if (TASK_ROUTES.has(String(route.name))) return 'tasks'
@@ -65,7 +73,7 @@ function logout() {
     </button>
 
     <button
-      v-for="item in TOP_ITEMS"
+      v-for="item in items"
       :key="item.key"
       class="rail-btn"
       :class="{ active: activeKey === item.key }"
