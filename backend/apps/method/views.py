@@ -17,9 +17,12 @@ from .models import DayLog, MethodConfig, Slot, SlotOccurrence
 from .serializers import (
     DayColorSerializer,
     MethodConfigSerializer,
+    OccurrenceCreateSerializer,
+    OccurrenceMoveSerializer,
     ReviewSerializer,
     SlotOccurrenceSerializer,
     SlotSerializer,
+    VerifiedMinutesSerializer,
 )
 
 
@@ -70,6 +73,45 @@ class SlotOccurrenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
             services.ensure_occurrences(request.user, max(start, today), end)
         qs = self.get_queryset().filter(date__gte=start, date__lte=end)
         return Response(self.get_serializer(qs, many=True).data)
+
+    @extend_schema(request=OccurrenceCreateSerializer, responses=SlotOccurrenceSerializer)
+    def create(self, request, *args, **kwargs):
+        """Créneau ponctuel (M42.3), sans toucher à la semaine type."""
+        serializer = OccurrenceCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        task = None
+        if data.get("task") is not None:
+            task = Task.objects.filter(pk=data["task"], user=request.user).first()
+            if task is None:
+                raise ValidationError({"task": "Tâche inconnue."})
+        occurrence = services.create_occurrence(
+            request.user, data["start_at"], data["duration_minutes"], task)
+        return Response(self.get_serializer(occurrence).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=OccurrenceMoveSerializer, responses=SlotOccurrenceSerializer)
+    @action(detail=True, methods=["post"])
+    def move(self, request, pk=None):
+        serializer = OccurrenceMoveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        occurrence = services.move_occurrence(
+            self.get_object(), serializer.validated_data["start_at"])
+        return Response(self.get_serializer(occurrence).data)
+
+    @extend_schema(request=None, responses=SlotOccurrenceSerializer)
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        return Response(self.get_serializer(services.cancel_occurrence(self.get_object())).data)
+
+    @extend_schema(request=VerifiedMinutesSerializer, responses=SlotOccurrenceSerializer)
+    @action(detail=True, methods=["post"])
+    def verify(self, request, pk=None):
+        """Total des minutes réellement travaillées (M42.2) : c'est lui qui honore."""
+        serializer = VerifiedMinutesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        occurrence = services.verify_minutes(
+            self.get_object(), serializer.validated_data["minutes"])
+        return Response(self.get_serializer(occurrence).data)
 
     @extend_schema(request=OpenApiTypes.OBJECT, responses=SlotOccurrenceSerializer)
     @action(detail=True, methods=["post"])
@@ -126,6 +168,7 @@ class MethodTodayView(APIView):
             "date": today.isoformat(),
             "color": log.color if log else None,
             "paused": config.is_paused(today),
+            "living_plan": config.living_plan,
             "pause_until": config.pause_until,
             "level": config.level,
             "today_limit": config.today_limit,
@@ -137,6 +180,22 @@ class MethodTodayView(APIView):
             "review_pending": services.review_pending(user),
             "occurrences": SlotOccurrenceSerializer(occurrences, many=True).data,
         })
+
+
+class MethodPlanningView(APIView):
+    """De quoi placer la semaine (M42.3) : agenda, créneaux, conflits, heures qui tiennent."""
+
+    @extend_schema(parameters=[OpenApiParameter("start", OpenApiTypes.DATE),
+                               OpenApiParameter("end", OpenApiTypes.DATE)],
+                   responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        params = request.query_params
+        start = (_parse_date(params["start"], "start") if "start" in params
+                 else services.local_now(request.user).date())
+        end = _parse_date(params["end"], "end") if "end" in params else start + timedelta(days=6)
+        if not timedelta(0) <= end - start <= timedelta(days=31):
+            raise ValidationError({"end": "Un mois au plus."})
+        return Response(services.planning(request.user, start, end))
 
 
 class MethodDayView(APIView):

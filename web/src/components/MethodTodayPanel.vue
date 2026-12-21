@@ -98,7 +98,7 @@ async function joker(occ: SlotOccurrence) {
           <template v-else>
             <span v-if="occ.kind === 'buffer'" class="occ-tag">Rattrapage</span>
             <span class="occ-action">
-              {{ occ.next_action?.title ?? 'Aucune action prête : ajoute-en une à ton objectif' }}
+              {{ occ.next_action?.next_step || occ.next_action?.title || 'Aucune action prête : ajoute-en une à ton objectif' }}
             </span>
           </template>
         </span>

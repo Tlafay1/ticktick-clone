@@ -143,6 +143,8 @@ export interface MethodConfig {
   review_weekday: number
   review_time: string
   pause_until: string | null
+  living_plan: boolean
+  honor_ratio: number
 }
 
 export interface Slot {
@@ -166,12 +168,17 @@ export interface SlotOccurrence {
   duration_minutes: number
   kind: 'work' | 'buffer'
   status: OccurrenceStatus
-  excuse_reason: '' | 'joker' | 'rouge' | 'pause'
+  excuse_reason: '' | 'joker' | 'rouge' | 'pause' | 'replan'
   task: number | null
-  next_action: { id: number; title: string; project: number } | null
+  next_action: { id: number; title: string; project: number; next_step?: string } | null
   started_at: string | null
   focus_session: FocusSession | null
   recovers: number | null
+  // M42, planification vivante : ouvert sans geste, honoré par les minutes vérifiées.
+  opened_at?: string | null
+  verified_minutes?: number
+  needed_minutes?: number
+  moved_from?: string | null
 }
 
 export type DayColor = 'green' | 'orange' | 'red'
@@ -180,6 +187,7 @@ export interface MethodToday {
   date: string
   color: DayColor | null
   paused: boolean
+  living_plan?: boolean
   pause_until: string | null
   level: number
   today_limit: number

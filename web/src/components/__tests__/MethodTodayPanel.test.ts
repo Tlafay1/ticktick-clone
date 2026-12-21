@@ -46,6 +46,17 @@ async function mountPanel(data: MethodToday) {
 }
 
 describe('MethodTodayPanel', () => {
+  it('montre la micro-étape et les minutes vérifiées d\'un créneau ouvert (M42)', async () => {
+    const wrapper = await mountPanel(dashboard({
+      occurrences: [occurrence({
+        opened_at: new Date().toISOString(), verified_minutes: 4, needed_minutes: 15,
+        next_action: { id: 3, title: 'Lab SQLi 1', project: 2, next_step: 'Ouvre le lab' },
+      })],
+    }))
+    expect(wrapper.text()).toContain('Ouvre le lab')
+    expect(wrapper.text()).toContain('Ouvert · 4 / 15 min')
+  })
+
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()

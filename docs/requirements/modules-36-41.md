@@ -108,3 +108,27 @@ pause jusqu'à une date. Les heures sont **murales** : elles s'interprètent dan
   2 h avant → `review.upcoming` (l'agent planificateur prépare ses propositions).
 - **(41.4) Limite « Aujourd'hui »** : le client affiche le compteur `n / today_limit` et
   avertit au-delà (règle douce, jamais bloquante).
+
+## Module 42 — Planification vivante `[J10]`
+
+Interrupteur `MethodConfig.living_plan`, **éteint par défaut** : éteint, rien de ce module
+ne change la méthode. Spec : `backend/spec/test_jalon10_planification_vivante.py`.
+
+- **(42.1) S'ouvrir seul, jamais se valider seul** : à l'heure dite, un créneau s'ouvre sans
+  geste (`opened_at`). Sans travail vérifié, il est raté comme avant, et part au tampon.
+- **(42.2) Honoré veut dire travaillé** : `POST /api/slot-occurrences/{id}/verify/` `{minutes}`
+  donne le **total** des minutes réellement travaillées, tenu par un observateur extérieur
+  (idempotent, ne redescend pas, borné par le temps écoulé). À `needed_minutes` (durée ×
+  `honor_ratio`, 60 % par défaut ; 10 min au plus un jour orange), le créneau est honoré.
+  `start` lance toujours le minuteur, mais n'honore plus.
+- **(42.3) Placer selon la vraie vie** : `GET /api/method/planning/` donne agenda, créneaux
+  avec leurs conflits, et heures qui ont tenu ou raté sur 8 semaines. `POST …/move/`,
+  `POST …/cancel/` (à venir seulement) et `POST /api/slot-occurrences/` (ponctuel) agissent
+  sur une occurrence sans toucher à la semaine type.
+- **(42.4) Une tâche de plan se périme** : `Task.plan_week` (ramenée au lundi). Pas faite
+  dans sa semaine, elle va aux archives (`expired` au journal), jamais en retard. Retouchée
+  par l'utilisateur ou ressortie des archives, elle devient la sienne et ne périme plus.
+- **(42.5) Le silence accepte** : les propositions qui ont un `plan_week` entrent dans les
+  listes trois heures après la revue. Les autres attendent toujours une validation.
+- **(42.6) Micro-étape** : `Task.next_step`, portée par `next_action` et `slot.due`.
+- **(42.7) Un objectif est une intention** : `Project.intention` et `Project.target_date`.

@@ -59,6 +59,9 @@ class Project(models.Model):
     bg_color = models.CharField(max_length=32, blank=True)
     # Méthode (M38) : objectif actif (2 au plus) ou rangé au frigo.
     objective = models.CharField(max_length=8, choices=Objective, blank=True, default="")
+    # M42 : un objectif est une intention (quoi, pourquoi) et une échéance, pas une liste.
+    intention = models.TextField(blank=True, default="")
+    target_date = models.DateField(null=True, blank=True)
     bg_image_url = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     modified_at = models.DateTimeField(auto_now=True)
