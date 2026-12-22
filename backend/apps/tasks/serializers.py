@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from rest_framework import serializers
 
 from apps.tags.models import Tag
@@ -154,7 +156,7 @@ class TaskSerializer(serializers.ModelSerializer):
             "rrule", "repeat_from", "tags", "sort_order",
             "completed_at", "trashed_at", "archived_at", "created_at", "modified_at",
             "check_items", "reminders", "estimated_pomos", "last_actor", "claimed_by",
-            "proposed", "postpone_count", "blocker",
+            "proposed", "postpone_count", "blocker", "next_step", "plan_week",
         ]
         read_only_fields = [
             "completed_at", "trashed_at", "archived_at", "pinned_at", "created_at",
@@ -182,6 +184,10 @@ class TaskSerializer(serializers.ModelSerializer):
         if not 0 <= value <= 100:
             raise serializers.ValidationError("La progression va de 0 à 100.")
         return value
+
+    def validate_plan_week(self, value):
+        # Toujours le lundi de la semaine, quelle que soit la date donnée.
+        return value - timedelta(days=value.weekday()) if value else None
 
     def validate(self, data):
         parent = data.get("parent", getattr(self.instance, "parent", None))
@@ -271,6 +277,9 @@ class TaskSerializer(serializers.ModelSerializer):
             if f in tracked and getattr(instance, f) != v
         )
         due_changed = "due_date" in changed
+        # M42 : une tâche que l'utilisateur retouche devient la sienne, elle ne périme plus.
+        if changed and validated_data["last_actor"] == "user" and "plan_week" not in validated_data:
+            validated_data["plan_week"] = None
         if "due_date" in validated_data:
             self._count_postpone(instance, validated_data["due_date"])
         task = super().update(instance, validated_data)

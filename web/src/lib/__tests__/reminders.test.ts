@@ -112,7 +112,7 @@ describe('plannedSlotNotifications', () => {
 describe('nextReviewNotification', () => {
   const config: MethodConfig = {
     level: 1, jokers_per_month: 2, today_limit: 3,
-    review_weekday: 6, review_time: '18:00:00', pause_until: null,
+    review_weekday: 6, review_time: '18:00:00', pause_until: null, living_plan: false, honor_ratio: 0.6,
   }
 
   it('vise le prochain dimanche 18:00 (mercredi → dimanche de la même semaine)', () => {

@@ -33,10 +33,16 @@ const EXCUSE_LABELS: Record<string, string> = {
   joker: 'joker',
   rouge: 'journée rouge',
   pause: 'pause',
+  replan: 'replanifié',
 }
 
 /** « Excusé (joker) », « Raté », « Libre »… — jamais culpabilisant. */
-export function occurrenceLabel(occ: Pick<SlotOccurrence, 'status' | 'excuse_reason'>): string {
+export function occurrenceLabel(
+  occ: Pick<SlotOccurrence, 'status' | 'excuse_reason' | 'opened_at' | 'verified_minutes' | 'needed_minutes'>,
+): string {
+  if (occ.status === 'planned' && occ.opened_at) {
+    return `Ouvert · ${occ.verified_minutes ?? 0} / ${occ.needed_minutes ?? 0} min`
+  }
   const base = STATUS_LABELS[occ.status]
   return occ.status === 'excused' && occ.excuse_reason
     ? `${base} (${EXCUSE_LABELS[occ.excuse_reason] ?? occ.excuse_reason})`

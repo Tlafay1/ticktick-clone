@@ -21,7 +21,7 @@ from apps.projects.views import OwnedModelViewSet
 
 from .ticktick_import import import_ticktick_csv, looks_like_ticktick_csv
 from .models import (
-    POSTPONE_THRESHOLD, Attachment, CheckItem, Comment, Reminder, SearchHistory,
+    POSTPONE_THRESHOLD, ActivityLog, Attachment, CheckItem, Comment, Reminder, SearchHistory,
     Task, TaskVersion, Template,
 )
 from .serializers import (
@@ -402,13 +402,16 @@ class TaskViewSet(OwnedModelViewSet):
         task = self.get_object()
         task.archived_at = timezone.now()
         task.save()
+        ActivityLog.log(task, "archived", actor=get_actor(request))
         return Response(self.get_serializer(task).data)
 
     @action(detail=True, methods=["post"], url_path="unarchive")
     def unarchive(self, request, pk=None):
         task = self.get_object()
         task.archived_at = None
+        task.plan_week = None  # ressortie des archives : elle ne se périme plus
         task.save()
+        ActivityLog.log(task, "unarchived", actor=get_actor(request))
         return Response(self.get_serializer(task).data)
 
     @action(detail=True, methods=["get"])

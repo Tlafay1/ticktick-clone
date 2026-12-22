@@ -10,6 +10,19 @@ changement de comportement à vérifier côté client.
 
 ---
 
+## 0.4.0 — Planification vivante (M42)
+
+Derrière `living_plan` (`PATCH /api/method/config/`), **éteint par défaut**. Champs en plus,
+sans changement de comportement : `opened_at`, `verified_minutes`, `needed_minutes`,
+`moved_from` sur les occurrences ; `next_step`, `plan_week` sur les tâches ; `intention`,
+`target_date` sur les listes ; `next_step` dans `next_action`.
+
+- `POST /api/slot-occurrences/{id}/verify/` `{minutes}` (400 si éteint), `…/move/`
+  `{start_at}`, `…/cancel/`, et `POST /api/slot-occurrences/` `{start_at, duration_minutes, task?}`.
+- `GET /api/method/planning/?start=&end=` : `events`, `occurrences` (avec `conflicts`), `hours`.
+- Allumé : `start` ne fait plus passer à `honored`, c'est `verify` qui le fait.
+- Archiver et désarchiver une tâche s'inscrivent maintenant au journal d'activité.
+
 ## 0.3.0 — Méthode d'organisation (créneaux, revue, propositions)
 
 Cf. [requirements/modules-36-41.md](requirements/modules-36-41.md). **Un BC** :

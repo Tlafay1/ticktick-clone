@@ -3,6 +3,7 @@
 Les heures sont « murales » : elles s'interprètent dans le fuseau de
 l'utilisateur (UserSettings.timezone), jamais en UTC serveur.
 """
+import math
 from datetime import time, timedelta
 
 from django.conf import settings
@@ -22,6 +23,10 @@ class MethodConfig(models.Model):
     review_time = models.TimeField(default=time(18, 0))
     # Pause (maladie, gros événement) : jusqu'à cette date incluse, rien ne compte.
     pause_until = models.DateField(null=True, blank=True)
+    # M42 : planification vivante. Éteinte, la méthode se comporte comme avant.
+    living_plan = models.BooleanField(default=False)
+    # Part de la durée à travailler vraiment pour honorer un créneau (M42.2).
+    honor_ratio = models.FloatField(default=0.6)
 
     def __str__(self):
         return f"MethodConfig<{self.user}>"
@@ -74,6 +79,7 @@ class SlotOccurrence(models.Model):
         JOKER = "joker", "Joker"
         ROUGE = "rouge", "Journée rouge"
         PAUSE = "pause", "Pause"
+        REPLAN = "replan", "Replanifié"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="slot_occurrences"
@@ -101,6 +107,11 @@ class SlotOccurrence(models.Model):
     )
     due_sent_at = models.DateTimeField(null=True, blank=True)
     nudge_sent_at = models.DateTimeField(null=True, blank=True)
+    # M42 : ouvert à l'heure dite, sans geste. Ouvert ne veut pas dire honoré.
+    opened_at = models.DateTimeField(null=True, blank=True)
+    verified_minutes = models.PositiveSmallIntegerField(default=0)
+    # Date d'origine d'une occurrence déplacée : son créneau ne la recrée pas.
+    moved_from = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["start_at", "id"]
@@ -114,6 +125,15 @@ class SlotOccurrence(models.Model):
     @property
     def end_at(self):
         return self.start_at + timedelta(minutes=self.duration_minutes)
+
+    @property
+    def needed_minutes(self):
+        """Minutes vérifiées à atteindre pour honorer (M42.2) ; 10 au plus un jour orange."""
+        ratio = MethodConfig.for_user(self.user).honor_ratio
+        needed = max(1, math.ceil(self.duration_minutes * ratio))
+        orange = DayLog.objects.filter(
+            user=self.user, date=self.date, color=DayLog.Color.ORANGE).exists()
+        return min(needed, 10) if orange else needed
 
 
 class DayLog(models.Model):
