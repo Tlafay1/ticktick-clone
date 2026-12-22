@@ -126,6 +126,10 @@ export async function request<T>(
     const outcome = await tryRefresh()
     if (outcome === 'ok') return request(method, url, body, false)
     if (outcome === 'invalid') window.location.href = '/login'
+  } else if (res.status === 401 && retry && tokens.access) {
+    // Jeton refusé et rien pour le renouveler : l'écran de connexion, pas une app vide.
+    tokens.clear()
+    window.location.href = '/login'
   }
   if (!res.ok) {
     const data = await res.json().catch(() => null)

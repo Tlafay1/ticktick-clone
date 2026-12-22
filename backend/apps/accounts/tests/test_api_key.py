@@ -40,4 +40,4 @@ def test_api_key_create_via_endpoint_then_use(api, user, inbox):
 def test_invalid_api_key_rejected():
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION="Api-Key totally-bogus")
-    assert client.get("/api/tasks/").status_code in (401, 403)
+    assert client.get("/api/tasks/").status_code == 401
