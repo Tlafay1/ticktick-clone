@@ -132,3 +132,11 @@ ne change la méthode. Spec : `backend/spec/test_jalon10_planification_vivante.p
   listes trois heures après la revue. Les autres attendent toujours une validation.
 - **(42.6) Micro-étape** : `Task.next_step`, portée par `next_action` et `slot.due`.
 - **(42.7) Un objectif est une intention** : `Project.intention` et `Project.target_date`.
+
+### L'accueil à une seule chose
+
+Réglage « Accueil, sur cet appareil » (`web/src/lib/home.ts`), **classique par défaut** :
+- **scène** (`/scene`) : une action (la micro-étape du créneau, sinon la tâche du jour la plus
+  prioritaire), « J'y vais » et « Pas ça », qui amène la suivante sans rien demander ;
+- **mélange** : la même, avec les deux suivantes visibles.
+Dans ces deux cas, le rail du classeur s'allège, et le widget Android ne montre qu'une action.

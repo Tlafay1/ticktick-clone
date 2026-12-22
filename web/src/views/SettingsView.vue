@@ -8,6 +8,7 @@ import { enablePushNotifications } from '@/composables/usePushNotifications'
 import { pushToast } from '@/composables/useToast'
 import { apiKeysApi, webhooksApi, calendarsApi, type ApiKeyInfo, type Webhook, type CalendarSubscription } from '@/api'
 import MethodSettings from '@/components/MethodSettings.vue'
+import { HOMES, readHome, writeHome, type Home } from '@/lib/home'
 
 const userStore = useUserStore()
 const tagStore = useTagStore()
@@ -60,6 +61,12 @@ const themeOptions = [
   { value: 'light', label: 'Clair' },
   { value: 'dark', label: 'Sombre' },
 ]
+
+const home = ref<Home>(readHome())
+function setHome(value: Home) {
+  home.value = value
+  writeHome(value)
+}
 
 const weekStartOptions = [
   { value: 0, label: 'Dimanche' },
@@ -217,6 +224,21 @@ onMounted(async () => {
 
       <section class="settings-section">
         <h2 class="section-title">Apparence</h2>
+
+        <div class="setting-row">
+          <label class="setting-label">Accueil, sur cet appareil</label>
+          <div class="theme-options">
+            <button
+              v-for="opt in HOMES"
+              :key="opt.value"
+              class="theme-btn"
+              :class="{ active: home === opt.value }"
+              @click="setHome(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
 
         <div class="setting-row">
           <label class="setting-label">Thème</label>
