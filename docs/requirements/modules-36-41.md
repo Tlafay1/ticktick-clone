@@ -139,4 +139,4 @@ Réglage « Accueil, sur cet appareil » (`web/src/lib/home.ts`), **classique pa
 - **scène** (`/scene`) : une action (la micro-étape du créneau, sinon la tâche du jour la plus
   prioritaire), « J'y vais » et « Pas ça », qui amène la suivante sans rien demander ;
 - **mélange** : la même, avec les deux suivantes visibles.
-Dans ces deux cas, le rail du classeur s'allège, et le widget Android ne montre qu'une action.
+Dans ces deux cas, le rail du classeur s'allège, et le widget Android ne montre qu'une action, avec « Pas ça » pour voir la suivante.

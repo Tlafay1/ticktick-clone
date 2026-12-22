@@ -17,8 +17,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -37,6 +39,9 @@ public class TodayWidget extends AppWidgetProvider {
     /** Action lue par l'app au retour au premier plan (MainActivity → Preferences). */
     public static final String ACTION_KEY = "widget.action";
     public static final String EXTRA_ACTION = "widget_action";
+    /** « Pas ça » : montre la chose suivante, sans ouvrir l'app ni rien enregistrer ailleurs. */
+    private static final String ACTION_SKIP = "com.ticktick.clone.widget.SKIP";
+    private static final String SKIP_PREFS = "widget_today";
 
     // Mêmes règles que le serveur (méthode M36.4) : démarrable dès 1 h avant, raté 15 min après la fin.
     private static final long START_EARLY_MS = 60 * 60_000L;
@@ -47,6 +52,24 @@ public class TodayWidget extends AppWidgetProvider {
         for (int id : ids) {
             manager.updateAppWidget(id, render(context, System.currentTimeMillis()));
         }
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (!ACTION_SKIP.equals(intent.getAction())) return;
+        JSONObject snapshot = readSnapshot(context);
+        if (snapshot == null) return;
+        long updated = snapshot.optLong("updated_at");
+        context.getSharedPreferences(SKIP_PREFS, Context.MODE_PRIVATE).edit()
+                .putLong("for", updated).putInt("skipped", skipped(context, updated) + 1).apply();
+        refreshAll(context);
+    }
+
+    /** Combien de « Pas ça » depuis la dernière synchro : une nouvelle repart du début. */
+    private static int skipped(Context context, long updated) {
+        SharedPreferences prefs = context.getSharedPreferences(SKIP_PREFS, Context.MODE_PRIVATE);
+        return prefs.getLong("for", 0) == updated ? prefs.getInt("skipped", 0) : 0;
     }
 
     /** Redessine tous les widgets posés (appelé par l'app après chaque synchro). */
@@ -65,6 +88,7 @@ public class TodayWidget extends AppWidgetProvider {
 
         views.setOnClickPendingIntent(R.id.widget_root, open(context, null, 0));
         views.setOnClickPendingIntent(R.id.widget_add, open(context, "add", 1));
+        views.setViewVisibility(R.id.widget_skip, View.GONE);
 
         if (snapshot == null) {
             views.setTextViewText(R.id.widget_header, "Aujourd'hui");
@@ -96,18 +120,35 @@ public class TodayWidget extends AppWidgetProvider {
 
         JSONArray titles = snapshot.optJSONArray("tasks");
         views.setTextViewText(R.id.widget_tasks, tasks(titles));
-        if (snapshot.optBoolean("single")) single(views, slot, titles, now);
+        if (snapshot.optBoolean("single")) {
+            single(context, views, slot, titles, now, skipped(context, snapshot.optLong("updated_at")));
+        }
         return views;
     }
 
     /** Accueil à une seule chose : elle, et rien qui compte ou qui s'empile. */
-    private static void single(RemoteViews views, JSONObject slot, JSONArray titles, long now) {
+    private static void single(Context context, RemoteViews views, JSONObject slot, JSONArray titles,
+                               long now, int skipped) {
         boolean today = slot != null && sameDay(slot.optLong("start_ms"), now);
-        String what = today ? slot.optString("title", "") : "";
-        if (what.isEmpty() && titles != null) what = titles.optString(0, "");
-        views.setTextViewText(R.id.widget_header, today ? format("HH:mm", slot.optLong("start_ms")) : "Maintenant");
-        views.setTextViewText(R.id.widget_slot, what.isEmpty() ? "Rien ne t'attend pour l'instant" : what);
+        List<String> choices = new ArrayList<>();
+        if (today && !slot.optString("title", "").isEmpty()) choices.add(slot.optString("title"));
+        for (int i = 0; titles != null && i < titles.length(); i++) {
+            if (!choices.contains(titles.optString(i))) choices.add(titles.optString(i));
+        }
+        int index = choices.isEmpty() ? 0 : skipped % choices.size();
+        // Le créneau du jour vient en premier : lui seul a une heure, et peut démarrer.
+        boolean onSlot = today && index == 0;
+        views.setTextViewText(R.id.widget_header, onSlot ? format("HH:mm", slot.optLong("start_ms")) : "Maintenant");
+        views.setTextViewText(R.id.widget_slot,
+                choices.isEmpty() ? "Rien ne t'attend pour l'instant" : choices.get(index));
         views.setTextViewText(R.id.widget_tasks, "");
+        if (!onSlot) views.setViewVisibility(R.id.widget_start, View.GONE);
+        if (choices.size() > 1) {
+            views.setViewVisibility(R.id.widget_skip, View.VISIBLE);
+            views.setOnClickPendingIntent(R.id.widget_skip, PendingIntent.getBroadcast(context, 3,
+                    new Intent(context, TodayWidget.class).setAction(ACTION_SKIP),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
     }
 
     /**
@@ -125,6 +166,7 @@ public class TodayWidget extends AppWidgetProvider {
         views.setTextColor(R.id.widget_header, text);
         views.setTextColor(R.id.widget_slot, text);
         views.setTextColor(R.id.widget_tasks, secondary);
+        views.setTextColor(R.id.widget_skip, secondary);
     }
 
     private static JSONObject readSnapshot(Context context) {
