@@ -94,8 +94,20 @@ public class TodayWidget extends AppWidgetProvider {
                     open(context, "start:" + slot.optLong("id"), 2));
         }
 
-        views.setTextViewText(R.id.widget_tasks, tasks(snapshot.optJSONArray("tasks")));
+        JSONArray titles = snapshot.optJSONArray("tasks");
+        views.setTextViewText(R.id.widget_tasks, tasks(titles));
+        if (snapshot.optBoolean("single")) single(views, slot, titles, now);
         return views;
+    }
+
+    /** Accueil à une seule chose : elle, et rien qui compte ou qui s'empile. */
+    private static void single(RemoteViews views, JSONObject slot, JSONArray titles, long now) {
+        boolean today = slot != null && sameDay(slot.optLong("start_ms"), now);
+        String what = today ? slot.optString("title", "") : "";
+        if (what.isEmpty() && titles != null) what = titles.optString(0, "");
+        views.setTextViewText(R.id.widget_header, today ? format("HH:mm", slot.optLong("start_ms")) : "Maintenant");
+        views.setTextViewText(R.id.widget_slot, what.isEmpty() ? "Rien ne t'attend pour l'instant" : what);
+        views.setTextViewText(R.id.widget_tasks, "");
     }
 
     /**

@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import { readHome } from '@/lib/home'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -7,7 +8,9 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/LoginView.vue'),
     meta: { public: true },
   },
-  { path: '/', redirect: '/today' },
+  // L'accueil choisi dans les réglages, sur cet appareil ; la liste du jour par défaut.
+  { path: '/', redirect: () => (readHome() === 'classic' ? '/today' : '/scene') },
+  { path: '/scene',     name: 'scene',      component: () => import('@/views/SceneView.vue') },
   {
     path: '/:smartList(today|tomorrow|next7|all|completed|inbox|trash)',
     name: 'smart-list',

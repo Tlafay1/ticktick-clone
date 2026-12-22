@@ -116,6 +116,17 @@ function value(e: Event) {
                @change="saveConfig({ today_limit: Number(value($event)) })" />
       </div>
       <div class="setting-row">
+        <label class="setting-label" for="living-plan">
+          🌱 Planification vivante
+          <span class="hint-block">
+            Un créneau s'ouvre seul, mais ne compte que si le manoir a vu le travail. Les tâches
+            de plan pas faites dans leur semaine vont aux archives. Demande le manoir en service.
+          </span>
+        </label>
+        <input id="living-plan" type="checkbox" :checked="config.living_plan"
+               @change="saveConfig({ living_plan: ($event.target as HTMLInputElement).checked })" />
+      </div>
+      <div class="setting-row">
         <label class="setting-label">⏸ Pause jusqu'au (maladie, gros événement)</label>
         <span>
           <input type="date" :value="config.pause_until ?? ''"
@@ -154,4 +165,5 @@ select, input {
   background: var(--bg); color: var(--text); font: inherit; font-size: 13px;
 }
 .duration { width: 64px; }
+.hint-block { display: block; max-width: 520px; font-size: 13px; color: var(--text-secondary); }
 </style>

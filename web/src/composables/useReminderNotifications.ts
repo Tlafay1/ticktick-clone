@@ -4,6 +4,7 @@ import { habitsApi, methodApi, occurrencesApi, tasksApi } from '@/api'
 import { http } from '@/api/client'
 import { electronAPI } from '@/lib/electron'
 import { buildWidgetSnapshot, parseWidgetAction } from '@/lib/widget'
+import { readHome } from '@/lib/home'
 import { pushToast } from '@/composables/useToast'
 import { useUserStore } from '@/stores/user'
 import {
@@ -144,7 +145,7 @@ export function useReminderNotifications() {
     // Le widget relit cet instantané sans réseau ; une panne ici ne doit pas priver
     // des rappels programmés juste après.
     await capacitorPlatform.updateWidget?.(
-      JSON.stringify(buildWidgetSnapshot(today, occurrences, tasks, now, userStore.theme)),
+      JSON.stringify(buildWidgetSnapshot(today, occurrences, tasks, now, userStore.theme, readHome() !== 'classic')),
     ).catch(() => {})
     const planned = [
       ...plannedTaskReminders(tasks, now, horizon),

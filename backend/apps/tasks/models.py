@@ -105,6 +105,10 @@ class Task(models.Model):
     # M40 : reports d'une échéance arrivée ; bloquée au seuil, puis diagnostic.
     postpone_count = models.PositiveSmallIntegerField(default=0)
     blocker = models.CharField(max_length=12, choices=Blocker, blank=True)
+    # M42 : prochaine micro-étape (5 min), et semaine (son lundi) où cette tâche a du
+    # sens. Passée, elle va aux archives au lieu de devenir un retard.
+    next_step = models.CharField(max_length=512, blank=True, default="")
+    plan_week = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     modified_at = models.DateTimeField(auto_now=True)
 

@@ -45,6 +45,13 @@ describe('buildWidgetSnapshot', () => {
     expect(snap.today_count).toBe(2)
   })
 
+  it('en accueil à une seule chose, donne la micro-étape au widget', () => {
+    const slots = [occ({ next_action: { id: 3, title: 'Le mémoire', project: 2, next_step: 'Ouvre le plan' } })]
+    const snap = (single: boolean) => buildWidgetSnapshot(null, slots, [], NOW, 'auto', single)
+    expect([snap(true).single, snap(true).slots[0].title]).toEqual([true, 'Ouvre le plan'])
+    expect([snap(false).single, snap(false).slots[0].title]).toEqual([false, 'Le mémoire'])
+  })
+
   it('transmet le thème choisi dans l\'app (auto par défaut)', () => {
     expect(buildWidgetSnapshot(null, [], [], NOW).theme).toBe('auto')
     expect(buildWidgetSnapshot(null, [], [], NOW, 'dark').theme).toBe('dark')

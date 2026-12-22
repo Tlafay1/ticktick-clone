@@ -29,7 +29,7 @@ async function submit() {
     } else {
       await authApi.login(email.value, password.value)
     }
-    router.push('/today')
+    router.push('/')
   } catch (e) {
     error.value =
       e instanceof ApiError ? 'Identifiants invalides ou email déjà utilisé.' : 'Erreur réseau.'
